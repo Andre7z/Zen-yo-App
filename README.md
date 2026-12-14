@@ -50,3 +50,18 @@ cd frontend
 npm.cmd install
 npm.cmd test
 ```
+
+Frontend — App.test.tsx
+    Redireciona para o login quando alguém acessa uma rota protegida sem sessão.
+    Exibe nome e e-mail no menu; ao sair, encerra a sessão.
+    Confere se o login atualiza as telas e armazena o token.
+    Testa mostrar e ocultar senhas no login e no cadastro.
+    Testa mostrar e ocultar cada senha do perfil, inclusive ao fechar e reabrir a edição.
+    Restaura a sessão usando um token já salvo.
+    Confere se o token é armazenado no localStorage.
+Backend — test_perfil_usuario.py
+    Permite alterar o nome sem pedir a senha atual.
+    Exige a senha atual para trocar o e-mail.
+    Recusa um e-mail que já pertence a outra conta.
+    Exige a senha atual para trocar a senha e confere que a nova senha foi armazenada como hash.
+    Confere que o gênero do aluno aceita valores previstos e rejeita um valor inválido; também verifica a categoria “Apostila”.
