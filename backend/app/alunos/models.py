@@ -18,6 +18,7 @@ class Aluno(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(String(120), nullable=False)
+    excluido = Column(Boolean, nullable=False, default=False, server_default=expression.false())
     cpf = Column(String(14), nullable=True)
     data_nascimento = Column(Date, nullable=True)
     genero = Column(String(20), nullable=True)

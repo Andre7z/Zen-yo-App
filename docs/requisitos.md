@@ -1,36 +1,30 @@
 ## Requisitos funcionais
+Identificação	Descrição do RF	RNF
+RF.001	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) dos alunos, incluindo os dados do responsável.	RNF.004, RNF.005
+RF.002	O sistema deve permitir o gerenciamento (cadastro e alteração) dos dados do usuário.	RNF.004, RNF.005
+RF.003	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) das atividades.	RNF.004, RNF.005
+RF.004	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) das turmas.	RNF.004, RNF.005
+RF.005	O sistema deve permitir adicionar e remover alunos das turmas.	RNF.004, RNF.005
+RF.006	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) das faixas.	RNF.004, RNF.005
+RF.007	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) dos anexos, por meio de arquivos ou links externos.	RNF.004, RNF.005, RNF.006
+RF.008	O sistema deve permitir registrar, editar e consultar a frequência dos alunos nas turmas.	RNF.004, RNF.005
+RF.009	O sistema deve permitir realizar a graduação dos alunos em atividades de troca de faixa.	RNF.001, RNF.004, RNF.005
+RF.010	O sistema deve permitir gerar planilhas de controle de frequência, campeonatos, entrega de judogi e graduação.	RNF.004
+RF.011	O sistema deve permitir o gerenciamento (cadastro, alteração, consulta e exclusão) dos tamanhos de judogi e faixa.	RNF.004, RNF.005
 
-| Identificação | Descrição do RF | RNF |
-|---|---|---|
-| RF.001 | O sistema deve permitir realizar cadastro e login de usuários (professores). | RNF.001, RNF.002, RNF.003 |
-| RF.002 | O sistema deve permitir consultar e atualizar nome, e-mail e senha da própria conta. | RNF.004 |
-| RF.003 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) do aluno, incluindo celular, faixa e tamanhos de faixa e judogi. | RNF.004 |
-| RF.004 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) do responsável do aluno, incluindo o parentesco. | RNF.004 |
-| RF.005 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) da turma. | RNF.004 |
-| RF.006 | O sistema deve permitir adicionar e remover alunos de uma turma, sendo que um aluno pode estar em várias turmas. | — |
-| RF.007 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) de atividades dos tipos frequência, entrega de judogi, troca de faixa e campeonato, incluindo seus participantes. | RNF.004 |
-| RF.008 | O sistema deve mostrar informações específicas de acordo com o tipo da atividade. | — |
-| RF.009 | O sistema deve permitir registrar a participação e confirmar o aluno na atividade. | — |
-| RF.010 | O sistema deve permitir filtrar atividades por tipo e nome e mostrar as próximas atividades ordenadas por data. | — |
-| RF.011 | O sistema deve permitir gerar a planilha correspondente ao tipo da atividade. | RNF.005, RNF.006 |
-| RF.012 | O sistema deve permitir exportar planilhas (XLSX) de frequência, troca de faixa, campeonato e entrega de judogis. | RNF.005, RNF.006 |
-| RF.013 | O sistema deve permitir o gerenciamento de anexos (envio, consulta, download, alteração e exclusão). | RNF.004, RNF.007 |
-| RF.014 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) de faixas. | RNF.004 |
-| RF.015 | O sistema deve permitir o gerenciamento (cadastro, alteração e exclusão) de tamanhos de faixa e de judogi. | RNF.004 |
-| RF.016 | O sistema deve criar automaticamente o catálogo padrão de faixas ao cadastrar uma conta. | — |
-| RF.017 | O sistema deve mostrar e permitir alterar, a cada professor, somente os dados da sua própria conta. | RNF.003 |
+RF.012	O sistema deve possuir um sistema de autenticação de usuários.	RNF.002, RNF.003
+RF.013	O sistema deve permitir filtrar as informações de atividades, alunos, turmas e anexos.	RNF.004
+RF.014	O sistema deve permitir adicionar e remover alunos das atividades, além de editar dados importantes de acordo com o tipo da atividade.	RNF.004, RNF.005
+RF.015	O sistema deve apresentar mensagens informando o sucesso ou a ocorrência de erros durante a realização das operações.	RNF.005
+
+
 
 ## Requisitos não funcionais
+Identificação	Descrição do RNF	RF
+RNF.001	O sistema deve garantir que o processo de graduação dos alunos seja realizado integralmente, evitando registros incompletos em caso de falha.	RF.009
+RNF.002	O sistema deve armazenar as senhas dos usuários de forma criptografada, garantindo a proteção dessas informações.	RF.012
+RNF.003	O sistema deve utilizar autenticação por meio de tokens JWT para controlar o acesso às funcionalidades restritas.	RF.012
+RNF.004	O sistema deve garantir que cada professor tenha acesso somente aos seus próprios dados.	RF.001 a RF.014
+RNF.005	O sistema deve validar os dados informados durante os cadastros e alterações, verificando informações como CPF, nome, entre outros.	RF.001 a RF,09, RF.011, RF.014, RF.015
 
-| Identificação | Descrição do RNF | RF |
-|---|---|---|
-| RNF.001 | O sistema deve permitir realizar login apenas caso e-mail e senha estejam corretos. | RF.001 |
-| RNF.002 | O sistema deve armazenar senhas como hash bcrypt e assinar tokens JWT com expiração de 60 minutos. | RF.001 |
-| RNF.003 | O sistema deve exigir token válido nas operações protegidas e rejeitar tokens inválidos ou expirados. | RF.001, RF.017 |
-| RNF.004 | O sistema deve permitir salvar apenas caso os campos obrigatórios estejam preenchidos e válidos (por exemplo, o CPF do aluno). | RF.002 a RF.005, RF.007, RF.013 a RF.015 |
-| RNF.005 | O sistema, ao gerar planilha de troca de faixa, deve colocar na planilha a faixa atual, a nova faixa do aluno e o tamanho da faixa. | RF.011, RF.012 |
-| RNF.006 | O sistema, ao gerar planilha de entrega de judogis, deve colocar na planilha o tamanho do judogi que o aluno usa. | RF.011, RF.012 |
-| RNF.007 | O sistema deve limitar o tamanho dos anexos enviados a 25 MB. | RF.013 |
-| RNF.008 | O sistema deve usar banco de dados relacional (SQLite ou PostgreSQL) com SQLAlchemy e controlar o esquema com Alembic. | Todos |
-| RNF.009 | O sistema deve separar API, regras de negócio e acesso a dados em camadas distintas. | Todos |
-| RNF.010 | O sistema deve aceitar requisições CORS somente das origens configuradas. | Todos |
+RNF.006	O sistema deve permitir o envio de arquivos com tamanho máximo de 25 MB.	RF.007

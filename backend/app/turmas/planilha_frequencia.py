@@ -46,12 +46,21 @@ def gerar_xlsx(sensei, ano, mes, blocos):
             celula.font, celula.border, celula.alignment = NEGRITO, BORDA, CENTRO
             if coluna > 2:
                 folha.column_dimensions[get_column_letter(coluna)].width = 10
-        nomes = {a.id: a.nome for a in turma.alunos}
+        nomes = {a.id: a.nome for a in turma.alunos if not getattr(a, "excluido", False)}
         for chamada in chamadas:
             for presenca in chamada.presencas:
+                if getattr(presenca.aluno, "excluido", False):
+                    continue
                 nomes.setdefault(presenca.aluno_id, presenca.aluno_nome)
         alunos = ordenar_alunos_por_nome([SimpleNamespace(id=ident, nome=nome) for ident, nome in nomes.items()])
-        por_dia = [{p.aluno_id: p.presente for p in chamada.presencas} for chamada in chamadas]
+        por_dia = [
+            {
+                presenca.aluno_id: presenca.presente
+                for presenca in chamada.presencas
+                if not getattr(presenca.aluno, "excluido", False)
+            }
+            for chamada in chamadas
+        ]
         for ordem, aluno in enumerate(alunos, 1):
             linha += 1
             valores = [ordem, texto_seguro(aluno.nome)] + [

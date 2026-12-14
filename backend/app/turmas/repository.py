@@ -90,11 +90,13 @@ def salvar_chamada(db: Session, turma: Turma, data, chamada, marcacoes):
         chamada.presencas = [
             PresencaTurma(aluno_id=aluno.id, aluno_nome=aluno.nome, presente=marcacoes[aluno.id])
             for aluno in turma.alunos
+            if not getattr(aluno, "excluido", False)
         ]
         db.add(chamada)
     else:
         for presenca in chamada.presencas:
-            presenca.presente = marcacoes[presenca.aluno_id]
+            if not getattr(presenca.aluno, "excluido", False):
+                presenca.presente = marcacoes[presenca.aluno_id]
     db.commit()
     db.refresh(chamada)
     return chamada
