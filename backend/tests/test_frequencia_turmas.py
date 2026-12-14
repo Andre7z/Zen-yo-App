@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.alunos.models import Aluno
+from app.alunos import service as alunos_service
 from app.atividades import service as atividades_service
 from app.atividades.models import Atividade
 from app.database import Base, get_db
@@ -38,7 +39,18 @@ def dados():
         faixa = Faixa(nome="Branca", tipo="Iniciante", dono_id=sensei.id)
         db.add(faixa)
         db.flush()
-        ana = Aluno(nome="Ana Aluna", faixa_id=faixa.id, dono_id=sensei.id)
+        ana = Aluno(
+            nome="Ana Aluna",
+            faixa_id=faixa.id,
+            proxima_faixa="Cinza",
+            tamanho_faixa="M",
+            tamanho_kimono="M1",
+            data_nascimento=date(2010, 1, 1),
+            genero="Feminino",
+            peso=35,
+            codigo_zempo="JU123456",
+            dono_id=sensei.id,
+        )
         bia = Aluno(nome="Bia Aluna", faixa_id=faixa.id, dono_id=sensei.id)
         turma = Turma(nome="Infantil", nucleo="Centro", dono_id=sensei.id)
         turma.alunos.append(ana)
@@ -142,6 +154,22 @@ def test_isolamento_e_validacao_da_planilha(dados):
         service.planilha_frequencia(db, usuario, [turma.id, privada.id], 2026, 11)
     with pytest.raises(ErroTurma):
         service.planilha_frequencia(db, usuario, [turma.id, turma.id], 2026, 11)
+
+
+def test_aluno_oculto_permanece_no_historico_mas_nao_aparece_nas_chamadas_ou_planilhas(dados):
+    db, usuario, _, turma, _, _, ana, _ = dados
+    data = date(2026, 11, 1)
+    service.salvar_chamada(db, usuario, turma.id, data, marcar((ana, True)))
+
+    alunos_service.apagar(db, usuario, ana.id)
+
+    assert service.consultar_chamada(db, usuario, turma.id, data)["alunos"] == []
+    chamada = service.repository.buscar_chamada(db, turma.id, data)
+    assert chamada.presencas[0].aluno_id == ana.id
+    planilha = load_workbook(
+        BytesIO(service.planilha_frequencia(db, usuario, [turma.id], 2026, 11))
+    ).active
+    assert "ANA ALUNA" not in [celula.value for linha in planilha.iter_rows() for celula in linha]
 
 
 def test_historico_lista_apenas_chamadas_da_turma_em_ordem_decrescente(dados):

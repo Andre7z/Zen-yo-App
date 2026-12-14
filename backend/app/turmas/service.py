@@ -23,6 +23,10 @@ def criar(db, usuario, dados, professor=None):
     return repository.criar(db, {**dados, "dono_id": usuario.id})
 
 
+def _alunos_visiveis(turma):
+    return [aluno for aluno in turma.alunos if not getattr(aluno, "excluido", False)]
+
+
 def atualizar(db, turma, mudancas, professor=None):
     if not mudancas.get("nucleo", turma.nucleo):
         raise ErroTurma("Informe o núcleo da turma antes de salvar.")
@@ -51,10 +55,11 @@ def consultar_chamada(db, usuario, turma_id, data):
     chamada = repository.buscar_chamada(db, turma.id, data)
     if chamada is None:
         alunos = [{"aluno_id": aluno.id, "nome": aluno.nome, "presente": True}
-                  for aluno in ordenar_alunos_por_nome(turma.alunos)]
+                  for aluno in ordenar_alunos_por_nome(_alunos_visiveis(turma))]
     else:
         alunos = [{"aluno_id": p.aluno_id, "nome": p.aluno_nome, "presente": p.presente}
-                  for p in sorted(chamada.presencas, key=lambda p: p.aluno_nome.casefold())]
+                  for p in sorted(chamada.presencas, key=lambda p: p.aluno_nome.casefold())
+                  if not getattr(p.aluno, "excluido", False)]
     return {"data": data, "registrada": chamada is not None, "alunos": alunos}
 
 
@@ -66,7 +71,11 @@ def listar_datas_chamadas(db, usuario, turma_id):
 def salvar_chamada(db, usuario, turma_id, data, alunos):
     turma = buscar(db, usuario, turma_id)
     chamada = repository.buscar_chamada(db, turma.id, data)
-    ids_esperados = {p.aluno_id for p in chamada.presencas} if chamada else {a.id for a in turma.alunos}
+    ids_esperados = (
+        {p.aluno_id for p in chamada.presencas if not getattr(p.aluno, "excluido", False)}
+        if chamada
+        else {a.id for a in _alunos_visiveis(turma)}
+    )
     marcacoes = {aluno.aluno_id: aluno.presente for aluno in alunos}
     if not ids_esperados:
         raise ErroTurma("Nao ha alunos para registrar nesta chamada.")

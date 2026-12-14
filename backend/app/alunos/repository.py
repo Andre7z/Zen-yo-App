@@ -7,11 +7,11 @@ from .models import Aluno
 
 
 def listar(db: Session, dono_id: int):
-    return db.query(Aluno).filter(Aluno.dono_id == dono_id).all()
+    return db.query(Aluno).filter(Aluno.dono_id == dono_id, Aluno.excluido.is_(False)).all()
 
 
 def buscar(db: Session, aluno_id: int):
-    return db.query(Aluno).filter(Aluno.id == aluno_id).first()
+    return db.query(Aluno).filter(Aluno.id == aluno_id, Aluno.excluido.is_(False)).first()
 
 
 def buscar_por_ids(db: Session, dono_id: int, aluno_ids: list[int]):
@@ -20,7 +20,7 @@ def buscar_por_ids(db: Session, dono_id: int, aluno_ids: list[int]):
 
     return (
         db.query(Aluno)
-        .filter(Aluno.dono_id == dono_id, Aluno.id.in_(aluno_ids))
+        .filter(Aluno.dono_id == dono_id, Aluno.excluido.is_(False), Aluno.id.in_(aluno_ids))
         .all()
     )
 
@@ -45,7 +45,7 @@ def atualizar(db: Session, aluno: Aluno, mudancas: dict):
 
 
 def apagar(db: Session, aluno: Aluno):
-    db.delete(aluno)
+    aluno.excluido = True
     db.flush()
 
 

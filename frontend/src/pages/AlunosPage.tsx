@@ -17,7 +17,7 @@ import { normalizarBusca } from '../servicos/busca'
 import { ROTAS } from '../routes'
 
 const vazio = {
-  nome: '', cpf: '', data_nascimento: '', genero: '', faixa_id: '', proxima_faixa: '',
+  nome: '', cpf: '', data_nascimento: '', genero: '', faixa_id: '',
   celular: '',
   tamanho_kimono: '', tamanho_faixa: '', codigo_zempo: '', peso: '',
   responsavel_nome: '', responsavel_cpf: '', responsavel_celular: '', responsavel_parentesco: '',
@@ -74,7 +74,6 @@ export function AlunosPage() {
       data_nascimento: aluno.data_nascimento ? formatarDataParaEntrada(aluno.data_nascimento) : '',
       genero: aluno.genero ?? '',
       faixa_id: String(aluno.faixa_id),
-      proxima_faixa: aluno.proxima_faixa ?? '',
       celular: exibirTelefone(aluno.celular),
       tamanho_kimono: aluno.tamanho_kimono ?? '',
       peso: aluno.peso !== null && aluno.peso !== undefined ? String(aluno.peso).replace('.', ',') : '',
@@ -126,7 +125,6 @@ export function AlunosPage() {
       data_nascimento: dataNascimento,
       genero: dados.genero || null,
       faixa_id: Number(dados.faixa_id),
-      proxima_faixa: dados.proxima_faixa || null,
       celular: dados.celular.trim() || null,
       tamanho_kimono: dados.tamanho_kimono || null,
       peso,
@@ -160,8 +158,8 @@ export function AlunosPage() {
   }
 
   async function apagar(aluno: Aluno) {
-    if (window.confirm(`Excluir o cadastro de ${aluno.nome}? Seus registros de frequência nas turmas também serão excluídos.`)) {
-      await recurso.executar(() => alunosApi.apagar(aluno.id), 'Aluno excluído com sucesso.')
+    if (window.confirm(`Ocultar ${aluno.nome}? Os dados serão preservados no banco de dados.`)) {
+      await recurso.executar(() => alunosApi.apagar(aluno.id), 'Aluno ocultado com sucesso.')
     }
   }
 
@@ -188,7 +186,6 @@ export function AlunosPage() {
             <CampoModulo rotulo="Data de nascimento"><EntradaData invalid={Boolean(erroData)} value={dados.data_nascimento} onChange={(data_nascimento) => { setErroData(''); setDados({ ...dados, data_nascimento }) }} />{erroData && <small className="module-field-error" role="alert">{erroData}</small>}</CampoModulo>
             <CampoModulo rotulo="Gênero"><select value={dados.genero} onChange={(event) => setDados({ ...dados, genero: event.target.value })}><option value="">Não informado</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></CampoModulo>
             <CampoModulo rotulo="Faixa"><select required value={dados.faixa_id} onChange={(event) => setDados({ ...dados, faixa_id: event.target.value })}><option value="">Selecione</option>{faixas.map((faixa) => <option key={faixa.id} value={faixa.id}>{rotuloFaixa(faixa)}</option>)}</select></CampoModulo>
-            <CampoModulo rotulo="Próxima faixa"><select value={dados.proxima_faixa} onChange={(event) => setDados({ ...dados, proxima_faixa: event.target.value })}><option value="">Não definida</option>{faixas.map((faixa) => <option key={faixa.id} value={rotuloFaixa(faixa)}>{rotuloFaixa(faixa)}</option>)}</select></CampoModulo>
             <CampoModulo rotulo="Celular do aluno"><input type="tel" inputMode="tel" placeholder="(00)00000-0000" value={dados.celular} onChange={(event) => setDados({ ...dados, celular: formatarTelefone(event.target.value) })} /></CampoModulo>
             <CampoModulo rotulo="Peso (kg)"><input inputMode="decimal" value={dados.peso} onChange={(event) => { setErroPeso(''); setDados({ ...dados, peso: event.target.value }) }} />{erroPeso && <small className="module-field-error" role="alert">{erroPeso}</small>}</CampoModulo>
             <CampoModulo rotulo="Tamanho do judogi"><select value={dados.tamanho_kimono} onChange={(event) => setDados({ ...dados, tamanho_kimono: event.target.value })}><option value="">Não definido</option>{opcoesDeTamanho(tamanhos.kimono, dados.tamanho_kimono).map((tamanho) => <option key={tamanho} value={tamanho}>{tamanho}</option>)}</select></CampoModulo>
@@ -245,7 +242,6 @@ export function AlunosPage() {
               <div><dt>Idade</dt><dd>{idade === null ? 'Não informada' : `${idade} anos`}</dd></div>
                             <div><dt>Gênero</dt><dd>{aluno.genero ?? 'Não informado'}</dd></div>
                             <div><dt>Faixa</dt><dd>{faixas.find((faixa) => faixa.id === aluno.faixa_id)?.nome ?? 'Não informada'}</dd></div>
-              <div><dt>Próxima faixa</dt><dd>{aluno.proxima_faixa ?? 'Não definida'}</dd></div>
               <div><dt>Turmas</dt><dd>{nomeTurma(aluno) || 'Sem turma'}</dd></div>
               <div><dt>Peso</dt><dd>{aluno.peso ? `${String(aluno.peso).replace('.', ',')} kg` : 'Não informado'}</dd></div>
               <div><dt>Tamanho do judogi</dt><dd>{aluno.tamanho_kimono ?? 'Não informado'}</dd></div>
@@ -264,7 +260,7 @@ export function AlunosPage() {
       <div className="module-list" aria-label="Lista de alunos">
         {alunosListados.map((aluno) => (
           <article className="module-record" key={aluno.id}>
-            <button className="record-main record-open" type="button" aria-label={`Ver detalhes de ${aluno.nome}`} onClick={() => { setFormAberto(false); setEditando(null); setVisualizando(aluno.id) }}><strong>{aluno.nome}</strong><span>{aluno.cpf ? `CPF ${aluno.cpf}` : 'CPF não informado'} · {faixas.find((faixa) => faixa.id === aluno.faixa_id)?.nome ?? 'Faixa não informada'}{aluno.proxima_faixa ? ` · Próxima: ${aluno.proxima_faixa}` : ''}</span></button>
+            <button className="record-main record-open" type="button" aria-label={`Ver detalhes de ${aluno.nome}`} onClick={() => { setFormAberto(false); setEditando(null); setVisualizando(aluno.id) }}><strong>{aluno.nome}</strong><span>{aluno.cpf ? `CPF ${aluno.cpf}` : 'CPF não informado'} · {faixas.find((faixa) => faixa.id === aluno.faixa_id)?.nome ?? 'Faixa não informada'}</span></button>
             <div className="record-actions"><BotaoIcone label={`Editar ${aluno.nome}`} onClick={() => iniciarEdicao(aluno)}><Pencil size={16} /></BotaoIcone>{modoTurma ? <BotaoIcone label={`Remover ${aluno.nome} da turma`} onClick={() => void removerDaTurma(aluno)}><UserMinus size={16} /></BotaoIcone> : <BotaoIcone label={`Excluir ${aluno.nome}`} onClick={() => void apagar(aluno)}><Trash2 size={16} /></BotaoIcone>}</div>
           </article>
         ))}

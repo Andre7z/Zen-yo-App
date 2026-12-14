@@ -7,7 +7,8 @@ from app.alunos.models import Aluno
 from app.alunos.erros import AlunoNaoEncontrado
 from app.alunos import service as alunos_service
 from app.atividades.facade import AtividadeFacade
-from app.atividades.erros import TipoDeAtividadeDesconhecido
+from app.atividades.erros import ErroAtividade, TipoDeAtividadeDesconhecido
+from app.atividades import service as atividades_service
 from app.atividades.politicas import (
     PlanilhaEntregaKimono,
     PlanilhaFactory,
@@ -82,6 +83,46 @@ def test_planilha_de_frequencia_retorna_presenca_individual():
         {"aluno": "Ana", "presenca": True, "data": date(2026, 10, 19)},
         {"aluno": "Beto", "presenca": False, "data": date(2026, 10, 19)},
     ]
+
+
+@pytest.mark.parametrize(
+    ("atividade", "aluno", "campos"),
+    [
+        (
+            SimpleNamespace(tipo="troca_de_faixa", nova_faixa=None, data=date(2026, 12, 1)),
+            SimpleNamespace(nome="Ana", proxima_faixa="Não definida", tamanho_faixa=" "),
+            ("próxima faixa", "tamanho da faixa"),
+        ),
+        (
+            SimpleNamespace(tipo="entrega_de_kimono", data=date(2026, 12, 1)),
+            SimpleNamespace(nome="Beto", turmas=[], tamanho_kimono="Não definido"),
+            ("turma", "tamanho do judogi"),
+        ),
+        (
+            SimpleNamespace(tipo="campeonato", data=date(2026, 12, 1)),
+            SimpleNamespace(
+                nome="Caio",
+                data_nascimento=None,
+                genero="Não informado",
+                peso=None,
+                codigo_zempo="",
+            ),
+            ("data de nascimento", "gênero", "peso", "código Zempo"),
+        ),
+        (
+            SimpleNamespace(tipo="frequencia", data=None),
+            SimpleNamespace(nome="Duda"),
+            ("data da atividade",),
+        ),
+    ],
+)
+def test_relatorio_recusa_dados_ausentes_ou_nao_definidos(atividade, aluno, campos):
+    with pytest.raises(ErroAtividade) as erro:
+        atividades_service._validar_dados_relatorio(atividade, [aluno])
+
+    mensagem = str(erro.value)
+    for campo in campos:
+        assert campo in mensagem
 
 
 def test_buscar_alunos_por_ids_recusa_ids_inexistentes(monkeypatch):

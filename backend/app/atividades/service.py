@@ -10,12 +10,81 @@ o repository, que e quem sabe o que fazer com ele.
 Cada usuario enxerga e altera somente as suas proprias atividades.
 """
 
+import unicodedata
+from types import SimpleNamespace
+
 from . import controle_campeonato, controle_faixas, controle_frequencia, controle_kimonos, repository
 from ..tamanhos import service as tamanhos_service
 from ..faixas import service as faixas_service
 from .erros import AtividadeNaoEncontrada, ErroAtividade, TipoDeAtividadeDesconhecido
 from .politicas import PlanilhaFactory
 from ._estilo_xlsx import nomear_planilha
+
+
+_VALORES_NAO_DEFINIDOS = {
+    "",
+    "nao definido",
+    "nao definida",
+    "nao informado",
+    "nao informada",
+    "sem turma",
+}
+
+
+def _texto_preenchido(valor):
+    if not isinstance(valor, str):
+        return False
+    normalizado = unicodedata.normalize("NFKD", valor.strip().casefold())
+    normalizado = "".join(caractere for caractere in normalizado if not unicodedata.combining(caractere))
+    return normalizado not in _VALORES_NAO_DEFINIDOS
+
+
+def _alunos_visiveis(atividade):
+    return [aluno for aluno in atividade.alunos if not getattr(aluno, "excluido", False)]
+
+
+def _validar_dados_relatorio(atividade, alunos):
+    if not alunos:
+        raise ErroAtividade("Adicione ao menos um aluno à atividade antes de gerar o relatório.")
+
+    campos_ausentes = []
+    for aluno in alunos:
+        ausentes = []
+        if not _texto_preenchido(aluno.nome):
+            ausentes.append("nome")
+
+        if atividade.tipo == "troca_de_faixa":
+            faixa_destino = aluno.proxima_faixa or atividade.nova_faixa
+            if not _texto_preenchido(faixa_destino):
+                ausentes.append("próxima faixa")
+            if not _texto_preenchido(aluno.tamanho_faixa):
+                ausentes.append("tamanho da faixa")
+        elif atividade.tipo == "entrega_de_kimono":
+            turmas = [turma.nome for turma in getattr(aluno, "turmas", [])]
+            if not any(_texto_preenchido(nome) for nome in turmas):
+                ausentes.append("turma")
+            if not _texto_preenchido(aluno.tamanho_kimono):
+                ausentes.append("tamanho do judogi")
+        elif atividade.tipo == "campeonato":
+            if not getattr(aluno, "data_nascimento", None):
+                ausentes.append("data de nascimento")
+            if not _texto_preenchido(aluno.genero):
+                ausentes.append("gênero")
+            if aluno.peso is None or aluno.peso <= 0:
+                ausentes.append("peso")
+            if not _texto_preenchido(aluno.codigo_zempo):
+                ausentes.append("código Zempo")
+        elif atividade.tipo == "frequencia" and not atividade.data:
+            ausentes.append("data da atividade")
+
+        if ausentes:
+            campos_ausentes.append(f"{aluno.nome or 'Aluno sem nome'}: {', '.join(ausentes)}")
+
+    if campos_ausentes:
+        raise ErroAtividade(
+            "Preencha os dados necessários antes de gerar o relatório. "
+            + "; ".join(campos_ausentes)
+        )
 
 
 def listar(db, usuario, tipo=None, nome=None):
@@ -81,10 +150,19 @@ def gerar_planilha(db, usuario, atividade_id):
         usuario,
         atividade_id
     )
+    alunos = _alunos_visiveis(atividade)
+    _validar_dados_relatorio(atividade, alunos)
 
     estrategia = PlanilhaFactory.criar(atividade.tipo)
 
-    return estrategia.gerar(atividade)
+    dados = SimpleNamespace(
+        tipo=atividade.tipo,
+        nova_faixa=atividade.nova_faixa,
+        data=atividade.data,
+        aluno_ids_confirmados=atividade.aluno_ids_confirmados,
+        alunos=alunos,
+    )
+    return estrategia.gerar(dados)
 
 
 def _atividade_de_troca(db, usuario, atividade_id):
@@ -93,7 +171,7 @@ def _atividade_de_troca(db, usuario, atividade_id):
         raise TipoDeAtividadeDesconhecido(
             "O controle de faixas so existe para atividades de troca de faixa"
         )
-    return atividade, list(atividade.alunos)
+    return atividade, _alunos_visiveis(atividade)
 
 
 def graduar_em_lote(db, usuario, atividade_id, alunos):
@@ -115,11 +193,13 @@ def graduar_em_lote(db, usuario, atividade_id, alunos):
 
 def controle_de_faixas(db, usuario, atividade_id):
     atividade, alunos = _atividade_de_troca(db, usuario, atividade_id)
+    _validar_dados_relatorio(atividade, alunos)
     return controle_faixas.gerar_planilha(atividade, alunos, tamanhos_service.nomes(db, usuario, "faixa"))
 
 
 def controle_de_faixas_xlsx(db, usuario, atividade_id):
     atividade, alunos = _atividade_de_troca(db, usuario, atividade_id)
+    _validar_dados_relatorio(atividade, alunos)
     return nomear_planilha(controle_faixas.gerar_xlsx(atividade, alunos, tamanhos_service.nomes(db, usuario, "faixa")), atividade.nome, usuario.nome)
 
 
@@ -129,7 +209,9 @@ def _atividade_de_entrega_kimono(db, usuario, atividade_id):
         raise TipoDeAtividadeDesconhecido(
             "O controle de judogis so existe para atividades de entrega de judogi"
         )
-    return atividade, list(atividade.alunos)
+    alunos = _alunos_visiveis(atividade)
+    _validar_dados_relatorio(atividade, alunos)
+    return atividade, alunos
 
 
 def _confirmados(atividade):
@@ -152,7 +234,9 @@ def _atividade_de_campeonato(db, usuario, atividade_id):
         raise TipoDeAtividadeDesconhecido(
             "O controle de campeonato so existe para atividades de campeonato"
         )
-    return atividade, list(atividade.alunos)
+    alunos = _alunos_visiveis(atividade)
+    _validar_dados_relatorio(atividade, alunos)
+    return atividade, alunos
 
 
 def controle_de_campeonato(db, usuario, atividade_id):
@@ -171,7 +255,9 @@ def _atividade_de_frequencia(db, usuario, atividade_id):
         raise TipoDeAtividadeDesconhecido(
             "O controle de frequencia so existe para atividades de frequencia"
         )
-    return atividade, list(atividade.alunos)
+    alunos = _alunos_visiveis(atividade)
+    _validar_dados_relatorio(atividade, alunos)
+    return atividade, alunos
 
 
 def controle_de_frequencia(db, usuario, atividade_id):

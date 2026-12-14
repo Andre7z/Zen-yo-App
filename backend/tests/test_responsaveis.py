@@ -1,8 +1,10 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+import pytest
 import app.main  # noqa: F401 registra todos os models
 from app.alunos import service as alunos_service
+from app.alunos.erros import AlunoNaoEncontrado
 from app.alunos.models import Aluno
 from app.alunos.schemas import AlunoPublico
 from app.database import Base
@@ -125,7 +127,7 @@ def test_aluno_sem_responsavel_nao_cria_registro_vazio():
     engine.dispose()
 
 
-def test_apagar_aluno_remove_responsavel_associado():
+def test_apagar_aluno_preserva_dados_e_oculta_cadastro():
     engine = _banco()
     with Session(engine) as db:
         usuario, faixa = _criar_usuario_e_faixa(db)
@@ -141,7 +143,11 @@ def test_apagar_aluno_remove_responsavel_associado():
 
         alunos_service.apagar(db, usuario, aluno.id)
 
-        assert db.query(Responsavel).count() == 0
+        assert db.get(Aluno, aluno.id).excluido is True
+        assert db.query(Responsavel).count() == 1
+        assert alunos_service.listar(db, usuario) == []
+        with pytest.raises(AlunoNaoEncontrado):
+            alunos_service.buscar(db, usuario, aluno.id)
     engine.dispose()
 
 
